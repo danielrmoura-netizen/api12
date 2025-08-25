@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Consulta de CEP, Clima e Dólar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+
+    header {
+      background-color: #7b5de3;
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      margin: 30px auto;
+      padding: 20px;
+      max-width: 600px;
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    input, button {
+      width: 80%;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 16px;
+    }
+
+    button {
+      background-color: #7b5de3;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #5e42c6;
+    }
+
+    .result {
+      text-align: left;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Consulta de CEP, Clima e Cotação do Dólar</h1>
+  </header>
+
+  <div class="container">
+    <input type="text" id="cep" placeholder="Digite o CEP (somente números)">
+    <input type="text" id="cidade" placeholder="Digite a cidade completa (ex: Mogi das Cruzes)">
+    <button onclick="consultarTudo()">Consultar Tudo</button>
+
+    <div class="result" id="resultadoCep"></div>
+    <div class="result" id="resultadoClima"></div>
+    <div class="result" id="resultadoDolar"></div>
+  </div>
+
+  <script>
+    const apiKeyClima = "SUA_API_KEY_AQUI"; // <- SUBSTITUA AQUI COM SUA CHAVE DO OPENWEATHERMAP
+
+    function consultarTudo() {
+      buscarCep();
+      buscarClima();
+      buscarDolar();
+    }
+
+    function buscarCep() {
+      const cep = document.getElementById('cep').value.trim();
+      if (!cep || cep.length !== 8) {
+        document.getElementById("resultadoCep").innerHTML = "<strong>CEP inválido. Digite 8 números.</strong>";
+        return;
+      }
+
+      fetch(`https://viacep.com.br/ws/${cep}/json/`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.erro) {
+            document.getElementById("resultadoCep").innerHTML = "<strong>CEP não encontrado.</strong>";
+          } else {
+            document.getElementById("resultadoCep").innerHTML = `
+              <h3>Endereço:</h3>
+              <p><strong>Logradouro:</strong> ${data.logradouro}</p>
+              <p><strong>Bairro:</strong> ${data.bairro}</p>
+              <p><strong>Cidade:</strong> ${data.localidade}</p>
+              <p><strong>Estado:</strong> ${data.uf}</p>
+            `;
+          }
+        })
+        .catch(() => {
+          document.getElementById("resultadoCep").innerHTML = "Erro ao buscar o CEP.";
+        });
+    }
+
+    function buscarClima() {
+      const cidade = document.getElementById('cidade').value.trim();
+      if (!cidade) {
+        document.getElementById("resultadoClima").innerHTML = "<strong>Cidade inválida.</strong>";
+        return;
+      }
+
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cidade)}&appid=${apiKeyClima}&units=metric&lang=pt_br`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.cod !== 200) {
+            document.getElementById("resultadoClima").innerHTML = "<strong>Cidade não encontrada. Verifique o nome completo.</strong>";
+            return;
+          }
+
+          document.getElementById("resultadoClima").innerHTML = `
+            <h3>Clima em ${data.name}</h3>
+            <p><strong>Temperatura:</strong> ${data.main.temp} °C</p>
+            <p><strong>Descrição:</strong> ${data.weather[0].description}</p>
+            <p><strong>Umidade:</strong> ${data.main.humidity}%</p>
+          `;
+        })
+        .catch(() => {
+          document.getElementById("resultadoClima").innerHTML = "Erro ao buscar clima.";
+        });
+    }
+
+    function buscarDolar() {
+      fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL")
+        .then(res => res.json())
+        .then(data => {
+          const dolar = data.USDBRL;
+          document.getElementById("resultadoDolar").innerHTML = `
+            <h3>Cotação do Dólar</h3>
+            <p><strong>Valor Atual:</strong> R$ ${parseFloat(dolar.bid).toFixed(2)}</p>
+            <p><strong>Maior do Dia:</strong> R$ ${parseFloat(dolar.high).toFixed(2)}</p>
+            <p><strong>Menor do Dia:</strong> R$ ${parseFloat(dolar.low).toFixed(2)}</p>
+          `;
+        })
+        .catch(() => {
+          document.getElementById("resultadoDolar").innerHTML = "Erro ao buscar cotação.";
+        });
+    }
+
+    // Atualizar dólar a cada 5 segundos
+    setInterval(buscarDolar, 5000);
+  </script>
+
+</body>
+</html>
